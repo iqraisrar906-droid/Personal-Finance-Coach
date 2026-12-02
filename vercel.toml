@@ -1,15 +1,15 @@
-﻿[services.web]
+[services.frontend]
 root = "frontend/"
 
-[services.api]
+[services.backend]
 root = "backend/"
 framework = "fastapi"
 entrypoint = "main:app"
 
 [[rewrites]]
 source = "/api/(.*)"
-destination = { service = "api" }
+destination = { service = "backend" }
 
 [[rewrites]]
 source = "/(.*)"
-destination = { service = "web" }
+destination = { service = "frontend" }
