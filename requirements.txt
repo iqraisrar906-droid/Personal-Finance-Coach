@@ -8,9 +8,6 @@ python-multipart
 passlib
 python-jose
 bcrypt
-scikit-learn
-pandas
-numpy
 requests
 email-validator
 google-generativeai
