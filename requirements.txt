@@ -1,7 +1,7 @@
 fastapi
 uvicorn
 sqlalchemy
-psycopg2-binary
+psycopg[binary]
 python-dotenv
 pydantic
 python-multipart
@@ -13,5 +13,4 @@ pandas
 numpy
 requests
 email-validator
-
 google-generativeai
