@@ -8,6 +8,7 @@ python-multipart
 passlib
 python-jose
 bcrypt
+scikit-learn
+google-genai
 requests
 email-validator
-google-generativeai
