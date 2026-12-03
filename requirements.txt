@@ -13,3 +13,5 @@ pandas
 numpy
 requests
 email-validator
+
+google-generativeai
