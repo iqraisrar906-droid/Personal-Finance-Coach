@@ -10,6 +10,8 @@ function Transactions() {
     new Date().toISOString().slice(0, 10)
   );
   const [note, setNote] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [categoryId, setCategoryId] = useState("");
   const [message, setMessage] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editAmount, setEditAmount] = useState("");
@@ -45,7 +47,7 @@ function Transactions() {
         body: JSON.stringify({
           amount: Number(amount),
           type,
-          category_id: null,
+          category_id: categoryId ? Number(categoryId) : null,
           date,
           note,
         }),
