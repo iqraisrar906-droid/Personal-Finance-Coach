@@ -1,17 +1,14 @@
-
 import { useEffect, useState } from "react";
 import { API_URL } from "./api";
 
 function Transactions() {
   const [transactions, setTransactions] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [amount, setAmount] = useState("");
   const [type, setType] = useState("expense");
-  const [date, setDate] = useState(
-    new Date().toISOString().slice(0, 10)
-  );
-  const [note, setNote] = useState("");
-  const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editAmount, setEditAmount] = useState("");
@@ -20,23 +17,34 @@ function Transactions() {
 
   async function loadTransactions() {
     const response = await fetch(`${API_URL}/transactions`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
     });
-
     if (response.ok) {
       setTransactions(await response.json());
     }
   }
 
+  async function loadCategories() {
+    const response = await fetch(`${API_URL}/categories`);
+    if (response.ok) {
+      setCategories(await response.json());
+    }
+  }
+
   useEffect(() => {
     loadTransactions();
+    loadCategories();
   }, []);
+
+  async function readError(response) {
+    const data = await response.json();
+    return typeof data.detail === "string"
+      ? data.detail
+      : JSON.stringify(data.detail || data);
+  }
 
   async function addTransaction(e) {
     e.preventDefault();
-
     try {
       const response = await fetch(`${API_URL}/transactions`, {
         method: "POST",
@@ -52,17 +60,7 @@ function Transactions() {
           note,
         }),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : JSON.stringify(data.detail || data)
-        );
-      }
-
+      if (!response.ok) throw new Error(await readError(response));
       setMessage("Transaction added successfully!");
       setAmount("");
       setNote("");
@@ -79,34 +77,21 @@ function Transactions() {
 
   async function updateTransaction(item) {
     try {
-      const response = await fetch(
-        `${API_URL}/transactions/${item.id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            amount: Number(editAmount),
-            type: item.type,
-            category_id: item.category_id,
-            date: item.date,
-            note: item.note,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : JSON.stringify(data.detail || data)
-        );
-      }
-
+      const response = await fetch(`${API_URL}/transactions/${item.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          amount: Number(editAmount),
+          type: item.type,
+          category_id: item.category_id,
+          date: item.date,
+          note: item.note,
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
       setMessage("Transaction updated successfully!");
       setEditingId(null);
       await loadTransactions();
@@ -116,38 +101,23 @@ function Transactions() {
   }
 
   async function deleteTransaction(id) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this transaction?"
-    );
-
-    if (!confirmed) return;
-
+    if (!window.confirm("Are you sure you want to delete this transaction?")) return;
     try {
-      const response = await fetch(
-        `${API_URL}/transactions/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : JSON.stringify(data.detail || data)
-        );
-      }
-
+      const response = await fetch(`${API_URL}/transactions/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error(await readError(response));
       setMessage("Transaction deleted successfully!");
       await loadTransactions();
     } catch (error) {
       setMessage(error.message);
     }
+  }
+
+  function categoryName(id) {
+    const c = categories.find((cat) => cat.id === id);
+    return c ? c.name : "No category";
   }
 
   return (
@@ -167,12 +137,22 @@ function Transactions() {
           required
         />
 
-        <select
-          value={type}
-          onChange={(e) => setType(e.target.value)}
-        >
+        <select value={type} onChange={(e) => setType(e.target.value)}>
           <option value="expense">Expense</option>
           <option value="income">Income</option>
+        </select>
+
+        <select
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          required
+        >
+          <option value="">Select category</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
         </select>
 
         <input
@@ -208,38 +188,23 @@ function Transactions() {
                 min="0.01"
                 step="0.01"
               />
-
-              <button
-                type="button"
-                onClick={() => updateTransaction(item)}
-              >
+              <button type="button" onClick={() => updateTransaction(item)}>
                 Save Changes
               </button>
-
-              <button
-                type="button"
-                onClick={() => setEditingId(null)}
-              >
+              <button type="button" onClick={() => setEditingId(null)}>
                 Cancel
               </button>
             </>
           ) : (
             <>
               <p>Amount: Rs. {item.amount}</p>
+              <p>Category: {categoryName(item.category_id)}</p>
               <p>Date: {item.date}</p>
               <p>Note: {item.note}</p>
-
-              <button
-                type="button"
-                onClick={() => startEdit(item)}
-              >
+              <button type="button" onClick={() => startEdit(item)}>
                 Edit
               </button>
-
-              <button
-                type="button"
-                onClick={() => deleteTransaction(item.id)}
-              >
+              <button type="button" onClick={() => deleteTransaction(item.id)}>
                 Delete
               </button>
             </>
